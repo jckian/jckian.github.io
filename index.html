@@ -10,21 +10,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&family=Spectral:ital,wght@1,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="v3.css?v=20260917-22" />
+  <link rel="stylesheet" href="v3.css?v=20261204-8" />
 </head>
 
 <body>
 
   <!-- HEADER -->
   <header class="v3head">
-    <span class="v3head__label" id="projLabel" role="button" tabindex="0" aria-expanded="false">projects</span>
+    <button class="v3head__burger" id="projLabel" type="button" aria-expanded="false" aria-controls="projIndex" aria-label="Projects"><span></span><span></span><span></span></button>
     <div class="v3head__main">
       <div class="v3head__identity">
         <a href="./" class="v3head__logo" id="logo">Yenhsing Cheng</a>
       </div>
       <nav class="v3head__nav">
-        <a href="#" data-group="arch">arch</a>
-        <a href="#" data-group="tech">tech</a>
         <a href="#" id="aboutLink">about / contact</a>
       </nav>
     </div>
@@ -33,19 +31,19 @@
   <!-- FEED -->
   <main class="feed" id="feed">
 
-    <nav class="idx" aria-label="All projects">
-      <a href="NEXA/NEXA-site.html">NEXA</a>
-      <a href="v3-work.html?p=03">Banqiao Station Entrance</a>
-      <a href="v3-work.html?p=04">Earthen</a>
-      <a href="v3-work.html?p=throwshade">ThrowShade</a>
-      <a href="v3-work.html?p=02">1 House for All</a>
-      <a href="v3-work.html?p=hiyou">HiYou</a>
-      <a href="v3-work.html?p=threshld">THRESHLD</a>
-      <a href="v3-work.html?p=01">Orienteering</a>
-      <a href="v3-work.html?p=sciarc-gala">SCI-Arc Gala</a>
-      <a href="v3-work.html?p=05">DreamStudio</a>
-      <a href="v3-work.html?p=voro">VORO</a>
-      <a href="v3-work.html?p=archive">Archive</a>
+    <nav class="idx" id="projIndex" aria-label="All projects">
+      <a href="v3-work.html?p=03"><span class="idx__name">Banqiao Station Entrance</span><span class="idx__meta"><span class="idx__tag">arch</span></span></a>
+      <a href="v3-work.html?p=04"><span class="idx__name">Earthen</span></a>
+      <a href="v3-work.html?p=02"><span class="idx__name">1 House for All</span></a>
+      <a href="v3-work.html?p=01"><span class="idx__name">Orienteering</span></a>
+      <a href="NEXA/NEXA-site.html"><span class="idx__name">NEXA</span><span class="idx__meta"><span class="idx__tag">tech</span></span></a>
+      <a href="v3-work.html?p=throwshade"><span class="idx__name">ThrowShade</span></a>
+      <a href="v3-work.html?p=hiyou"><span class="idx__name">HiYou</span></a>
+      <a href="v3-work.html?p=threshld"><span class="idx__name">THRESHLD</span></a>
+      <a href="v3-work.html?p=sciarc-gala"><span class="idx__name">SCI-Arc Gala</span></a>
+      <a href="v3-work.html?p=05"><span class="idx__name">DreamStudio</span></a>
+      <a href="v3-work.html?p=voro"><span class="idx__name">VORO</span></a>
+      <a href="v3-work.html?p=archive"><span class="idx__name">Archive</span></a>
     </nav>
 
     <!-- NEXA lives on its own site, so this card links straight out (data-n="0" = the row above the collage) -->
@@ -279,7 +277,7 @@
     </div>
   </section>
 
-  <script src="v3.js?v=20260917-10"></script>
+  <script src="v3.js?v=20261204-15"></script>
   <script>
     /* video-in-view playback + fade-in */
     initFeedPlaylists();
@@ -291,7 +289,9 @@
 
     /* arch / tech filter, dim items not in the active group; toggle off on re-click or logo */
     const feed = document.getElementById('feed');
-    const groupLinks = document.querySelectorAll('.v3head__nav a[data-group]');
+    /* nothing links here since the index split into arch and tech sections;
+       the machinery stays so the filter can be put back from one markup line */
+    const groupLinks = document.querySelectorAll('a[data-group]');
     let activeGroup = null;
 
     function applyFilter(group) {
@@ -312,6 +312,8 @@
         const g = a.dataset.group;
         activeGroup = (activeGroup === g) ? null : g;
         applyFilter(activeGroup);
+        /* step out of the index so the filtered feed is actually visible */
+        if (window.closeProjectsIndex) closeProjectsIndex();
       });
     });
 
@@ -321,8 +323,14 @@
       applyFilter(null);
     });
 
-    /* "projects" label toggles the top-left text index of all cases (shared with the case pages) */
+    /* three-line trigger toggles the index of all cases (shared with the case pages) */
     initProjectsIndex();
+
+    /* a case page links here as ./#arch or ./#tech */
+    if (location.hash === '#arch' || location.hash === '#tech') {
+      activeGroup = location.hash.slice(1);
+      applyFilter(activeGroup);
+    }
 
     /* "about" nav link toggles the V2-style about overlay */
     const aboutLink = document.getElementById('aboutLink');

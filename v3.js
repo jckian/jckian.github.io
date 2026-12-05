@@ -254,8 +254,27 @@ const GROUPS_V3 = { arch: ["landscape", "housing", "public"], tech: ["platform",
 
 /* projects hosted on their own site, no case page here, the index links straight out */
 const EXTERNAL_V3 = [
-  { title: "NEXA", url: "NEXA/NEXA-site.html" }
+  /* kw joins the cap-cat and cap-note its card carries on the home feed */
+  { title: "NEXA", url: "NEXA/NEXA-site.html", kw: "Adaptive Building Platform, Demountable Structure" }
 ];
+
+/* What an index row shows on its right while the pointer is on it. Curated
+   rather than generated: each line is drawn from that project's own services,
+   award or role text, picking what the work is actually known for. "Academic"
+   and "Independent" are deliberately absent. Edit the copy here, nowhere else. */
+const KEYWORDS_V3 = {
+  "03": "Professional, Transit Infrastructure, Detailing",              /* status + services */
+  "04": "Robotic 3D Printing, Ceramic, Rammed Earth",                   /* role */
+  "02": "Housing, Mass Timber, 1st Prize in Architecture",              /* services + award */
+  "01": "Branding, Reprogram, Landscape",                               /* services + intro */
+  "hiyou": "Icebreaker, Interactive Installation",                      /* user-set */
+  "threshld": "Generative AI, Soft Robotics, Wearable",                 /* services */
+  "sciarc-gala": "Professional, AI Film Generation, Building-Scale Projection", /* body */
+  "05": "Generative AI, Cognitive Mapping, Game Design",                /* services */
+  "voro": "Design Platform, Generative Massing, Structural Synthesis",  /* intro + services */
+  "throwshade": "App, Product, Social Media",                           /* cat */
+  "archive": "Early Experiments, Full-scale Prototypes"                 /* cat + status */
+};
 
 /* case-page hero override (empty: the old hiyou entry pointed at
    images/hi-you/clips/HiYou.mp4, which was deleted from disk) */
@@ -269,7 +288,15 @@ const isVidV3 = (s) => /\.(mp4|webm|mov)(?=$|[?#])/i.test(s || "");
 const posterForV3 = (s) => "images/posters/" + String(s || "").split(/[?#]/)[0]
   .replace(/^images\//, "").replace(/-1080(?=\.[^.\/]+$)/, "").replace(/\.[^.\/]+$/, ".jpg") + "?v=20260917";
 
-/* ---- "projects" label → floating index of every case; works on every page ---- */
+/* KEYWORDS_V3 for a case page, the external entry's own kw for anything hosted
+   elsewhere; a project listed in neither simply shows nothing. */
+function keywordsV3(href) {
+  const id = (String(href || "").match(/[?&]p=([^&#]+)/) || [])[1];
+  const ext = EXTERNAL_V3.find((p) => p.url === href);
+  return (KEYWORDS_V3[id] || (ext && ext.kw) || "").toUpperCase();
+}
+
+/* ---- three-line trigger → full-window index of every case; works on every page ---- */
 function initProjectsIndex() {
   const label = document.getElementById("projLabel");
   if (!label) return;
@@ -279,26 +306,60 @@ function initProjectsIndex() {
     const workPage = location.pathname.includes("blue") ? "v3-work-blue.html" : "v3-work.html";
     idx = document.createElement("nav");
     idx.className = "idx";
+    idx.id = "projIndex";
     idx.setAttribute("aria-label", "All projects");
-    idx.innerHTML = EXTERNAL_V3
-      .map((p) => `<a href="${p.url}">${p.title}</a>`)
-      .concat(ORDER_V3.map((id) => `<a href="${workPage}?p=${id}">${PROJECTS_V3[id].title}</a>`))
-      .join("");
+    /* arch above, tech below, each in ORDER_V3's order. Projects hosted
+       elsewhere have no category of their own and sit with tech. */
+    const groupOfV3 = (id) => Object.keys(GROUPS_V3).find((g) => GROUPS_V3[g].includes(CAT_V3[id])) || "tech";
+    idx.innerHTML = ["arch", "tech"].map((g) => {
+      const entries = (g === "tech" ? EXTERNAL_V3.map((p) => ({ href: p.url, title: p.title })) : [])
+        .concat(ORDER_V3.filter((id) => groupOfV3(id) === g)
+          .map((id) => ({ href: `${workPage}?p=${id}`, title: PROJECTS_V3[id].title })));
+      /* only the section's first row carries its name */
+      return entries.map((e, i) => `<a href="${e.href}"><span class="idx__name">${e.title}</span>`
+        + (i === 0 ? `<span class="idx__meta"><span class="idx__tag">${g}</span></span>` : "") + `</a>`).join("");
+    }).join("");
     document.body.appendChild(idx);
   }
 
-  const close = () => { idx.classList.remove("is-open"); label.setAttribute("aria-expanded", "false"); };
-  const toggle = () => {
-    const open = idx.classList.toggle("is-open");
-    label.setAttribute("aria-expanded", open ? "true" : "false");
-  };
+  /* the rows ride in from the bottom of the list upwards, so each row's delay
+     counts back from the last one rather than forward from the first. CSS reads
+     it as --idx-d; see the .idx.is-open a rule. */
+  const rows = [...idx.children];
+  rows.forEach((row, i) => {
+    row.style.setProperty("--idx-d", ((rows.length - 1 - i) * 0.055).toFixed(3) + "s");
 
-  label.addEventListener("click", toggle);
-  label.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+    const words = keywordsV3(row.getAttribute("href"));
+    if (!words) return;
+    /* the slot is shared with the section tag, which steps aside on hover */
+    let meta = row.querySelector(".idx__meta");
+    if (!meta) {
+      meta = document.createElement("span");
+      meta.className = "idx__meta";
+      row.appendChild(meta);
+    }
+    const kw = document.createElement("span");
+    kw.className = "idx__kw";
+    kw.textContent = words;
+    meta.appendChild(kw);
   });
+
+  const setOpen = (open) => {
+    idx.classList.toggle("is-open", open);
+    label.setAttribute("aria-expanded", open ? "true" : "false");
+    /* the header and the wheel pager both check this */
+    document.documentElement.classList.toggle("menu-open", open);
+  };
+  const close = () => setOpen(false);
+  /* index.html's filter links call this to step out of the panel */
+  window.closeProjectsIndex = close;
+
+  /* label is a <button>, so Enter and Space already arrive as clicks */
+  label.addEventListener("click", () => setOpen(!idx.classList.contains("is-open")));
   document.addEventListener("click", (e) => {
-    if (idx.classList.contains("is-open") && !idx.contains(e.target) && e.target !== label) close();
+    if (!idx.classList.contains("is-open") || label.contains(e.target)) return;
+    /* the panel fills the window, so "outside the menu" means the bare veil above the rows */
+    if (e.target === idx || !idx.contains(e.target)) close();
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
 }
@@ -540,7 +601,7 @@ function initIndexWheelSlides() {
     });
     const activeCategory = Object.entries(GROUPS_V3)
       .find(([, categories]) => categories.includes(item.dataset.cat))?.[0];
-    head.querySelectorAll('.v3head__nav a[data-group]').forEach((link) => {
+    document.querySelectorAll('a[data-group]').forEach((link) => {
       link.classList.toggle('is-active', link.dataset.group === activeCategory);
     });
   };
@@ -565,6 +626,9 @@ function initIndexWheelSlides() {
   };
 
   addEventListener("wheel", (event) => {
+    /* the open project index owns the window; nothing pages behind it */
+    if (document.documentElement.classList.contains("menu-open")) { event.preventDefault(); return; }
+
     if (innerWidth <= 820 || matchMedia("(pointer: coarse)").matches
       || feed.classList.contains("is-filtered") || event.ctrlKey
       || Math.abs(event.deltaY) < 2 || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;

@@ -10,18 +10,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&family=Spectral:ital,wght@1,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="v3.css?v=20260917-22" />
+  <link rel="stylesheet" href="v3.css?v=20261204-8" />
 </head>
 
 <body>
 
   <!-- HEADER -->
   <header class="v3head">
-    <span class="v3head__label" id="projLabel" role="button" tabindex="0" aria-expanded="false">projects</span>
+    <button class="v3head__burger" id="projLabel" type="button" aria-expanded="false" aria-controls="projIndex" aria-label="Projects"><span></span><span></span><span></span></button>
     <div class="v3head__main">
       <a href="./" class="v3head__logo">Yenhsing Cheng</a>
       <nav class="v3head__nav">
-        <a href="./">work</a>
         <a href="./#about">about / contact</a>
       </nav>
     </div>
@@ -29,7 +28,7 @@
 
   <main class="case3" id="case"></main>
 
-  <script src="v3.js?v=20260917-10"></script>
+  <script src="v3.js?v=20261204-15"></script>
   <script>
     (function () {
       const esc = (s) => (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
